@@ -2,6 +2,7 @@ package com.banchan.server.common;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -11,6 +12,7 @@ import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 
@@ -66,10 +68,34 @@ public class GlobalExceptionHandler {
         return toResponse(CommonErrorCode.FORBIDDEN);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return toResponse(CommonErrorCode.INVALID_INPUT);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception e) {
+        if (e instanceof org.springframework.web.ErrorResponse springError
+                && springError.getStatusCode().is4xxClientError()) {
+            return toClientErrorResponse(springError);
+        }
         log.error("Unhandled exception occurred", e);
         return toResponse(CommonErrorCode.INTERNAL_ERROR);
+    }
+
+    /** Spring MVC가 스스로 판단한 4xx(405, 404, 415, 누락 파라미터 등)는 상태를 보존한다. */
+    private ResponseEntity<ErrorResponse> toClientErrorResponse(org.springframework.web.ErrorResponse e) {
+        HttpStatusCode statusCode = e.getStatusCode();
+        ErrorCode errorCode = switch (statusCode.value()) {
+            case 404 -> CommonErrorCode.NOT_FOUND;
+            case 405 -> CommonErrorCode.METHOD_NOT_ALLOWED;
+            case 415 -> CommonErrorCode.UNSUPPORTED_MEDIA_TYPE;
+            default -> CommonErrorCode.INVALID_INPUT;
+        };
+        return ResponseEntity
+                .status(statusCode)
+                .headers(e.getHeaders())
+                .body(ErrorResponse.of(errorCode));
     }
 
     private ResponseEntity<ErrorResponse> toResponse(ErrorCode errorCode) {

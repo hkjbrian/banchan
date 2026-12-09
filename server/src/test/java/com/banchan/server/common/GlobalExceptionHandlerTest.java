@@ -29,6 +29,7 @@ class GlobalExceptionHandlerTest {
         mvc = MockMvcBuilders.standaloneSetup(new ThrowingController())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
+                .addDispatcherServletCustomizer(ds -> ds.setThrowExceptionIfNoHandlerFound(true))
                 .build();
     }
 
@@ -55,6 +56,41 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
     }
 
+    @Test
+    void wrongMethodReturns405() throws Exception {
+        mvc.perform(get("/validate"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+    }
+
+    @Test
+    void unknownRouteReturns404() throws Exception {
+        mvc.perform(get("/no-such-route"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void unsupportedMediaTypeReturns415() throws Exception {
+        mvc.perform(post("/validate").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+    }
+
+    @Test
+    void missingRequestParamReturns400() throws Exception {
+        mvc.perform(get("/param"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    void typeMismatchReturns400() throws Exception {
+        mvc.perform(get("/param").param("n", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
     @RestController
     static class ThrowingController {
 
@@ -68,6 +104,10 @@ class GlobalExceptionHandlerTest {
 
         @PostMapping("/validate")
         void validate(@Valid @RequestBody Body body) {
+        }
+
+        @GetMapping("/param")
+        void param(@org.springframework.web.bind.annotation.RequestParam int n) {
         }
 
         @GetMapping("/boom")
