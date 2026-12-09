@@ -17,6 +17,7 @@ import static org.mockito.BDDMockito.given;
 abstract class AuthTestSupport extends IntegrationTestSupport {
 
     static final long OPERATOR_KAKAO_ID = 9001L;
+    static final String KAKAO_APP_ID = "424242";
 
     @MockitoBean KakaoApiClient kakaoApiClient;
 
@@ -38,6 +39,7 @@ abstract class AuthTestSupport extends IntegrationTestSupport {
     }
 
     void kakaoUser(String accessToken, long kakaoId, String nickname) {
+        given(kakaoApiClient.getTokenAppId(accessToken)).willReturn(KAKAO_APP_ID);
         given(kakaoApiClient.getUserInfo(accessToken)).willReturn(
                 new KakaoUserInfo(kakaoId, new KakaoUserInfo.KakaoAccount(null, new KakaoUserInfo.Profile(nickname))));
     }

@@ -54,6 +54,18 @@ class AuthControllerTest extends AuthTestSupport {
     }
 
     @Test
+    void kakaoLoginWithTokenOfAnotherAppIsUnauthorized() throws Exception {
+        kakaoUser("ct-x", 2010L, "타앱");
+        org.mockito.BDDMockito.given(kakaoApiClient.getTokenAppId("ct-x")).willReturn("999999");
+
+        mvc.perform(post("/api/auth/kakao").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kakaoAccessToken\":\"ct-x\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("KAKAO_AUTH_FAILED"));
+        assertThat(ownerRepository.count()).isZero();
+    }
+
+    @Test
     void kakaoLoginWithBlankTokenIsBadRequest() throws Exception {
         mvc.perform(post("/api/auth/kakao").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"kakaoAccessToken\":\" \"}"))
@@ -105,7 +117,7 @@ class AuthControllerTest extends AuthTestSupport {
                         .header("Authorization", "Bearer " + operatorToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.inviteUrl").value(
-                        org.hamcrest.Matchers.startsWith("http://localhost:8080/owner/join?code=")))
+                        org.hamcrest.Matchers.startsWith("http://localhost:5173/owner/join?code=")))
                 .andExpect(jsonPath("$.data.expiresAt").isNotEmpty());
     }
 

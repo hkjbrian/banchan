@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
 
 class AuthServiceTest extends AuthTestSupport {
 
@@ -83,6 +84,26 @@ class AuthServiceTest extends AuthTestSupport {
 
         assertRejectedWith(() -> authService.login("kt-6", code), AuthErrorCode.INVITE_ALREADY_USED);
         assertThat(ownerRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void tokenFromAnotherKakaoAppIsRejected() {
+        Store store = newStore();
+        String code = codeOf(inviteService.issue(store.getId()));
+        kakaoUser("kt-x", 1020L, "타앱");
+        given(kakaoApiClient.getTokenAppId("kt-x")).willReturn("999999");
+
+        assertRejectedWith(() -> authService.login("kt-x", code), AuthErrorCode.KAKAO_AUTH_FAILED);
+        assertThat(ownerRepository.count()).isZero();
+    }
+
+    @Test
+    void tokenFromAnotherKakaoAppCannotLoginAsOperator() {
+        kakaoUser("kt-xop", OPERATOR_KAKAO_ID, "운영자");
+        given(kakaoApiClient.getTokenAppId("kt-xop")).willReturn("999999");
+
+        assertRejectedWith(() -> authService.login("kt-xop", null), AuthErrorCode.KAKAO_AUTH_FAILED);
+        assertThat(ownerRepository.count()).isZero();
     }
 
     @Test

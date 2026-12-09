@@ -25,6 +25,10 @@ public class AuthService {
 
     public TokenResponse login(String kakaoAccessToken, @Nullable String inviteCode) {
         // 외부 호출은 트랜잭션 밖에서 한다.
+        // 다른 카카오 앱에서 발급된 토큰의 재사용을 막기 위해 app_id를 먼저 확인한다.
+        if (!properties.kakaoAppId().equals(kakaoApiClient.getTokenAppId(kakaoAccessToken))) {
+            throw new BusinessException(AuthErrorCode.KAKAO_AUTH_FAILED);
+        }
         KakaoUserInfo kakaoUser = kakaoApiClient.getUserInfo(kakaoAccessToken);
         return tx.execute(status -> loginInTransaction(kakaoUser, inviteCode));
     }
@@ -83,7 +87,8 @@ public class AuthService {
         Role role = properties.isOperator(owner.getKakaoId()) ? Role.OPERATOR : Role.OWNER;
         Long storeId = owner.storeId();
         String refreshToken = TokenHasher.newSecret();
-        refreshTokenRepository.save(RefreshToken.issue(owner, TokenHasher.sha256Hex(refreshToken), now()));
+        refreshTokenRepository.save(RefreshToken.issue(owner, TokenHasher.sha256Hex(refreshToken), now(),
+                properties.refreshTokenDays()));
         return new TokenResponse(jwtProvider.generateAccessToken(owner.getId(), role, storeId),
                 refreshToken, role.name(), storeId);
     }

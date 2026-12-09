@@ -29,6 +29,7 @@ public abstract class IntegrationTestSupport {
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
         registry.add("app.auth.jwt-secret", () -> "test-secret-test-secret-test-secret-0123456789");
+        registry.add("app.auth.kakao-app-id", () -> "424242");
         registry.add("app.auth.operator-kakao-ids", () -> "9001");
     }
 

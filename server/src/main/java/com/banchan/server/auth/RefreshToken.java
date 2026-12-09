@@ -22,8 +22,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RefreshToken extends BaseTimeEntity {
 
-    static final int VALID_DAYS = 30;
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -38,11 +36,11 @@ public class RefreshToken extends BaseTimeEntity {
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
-    public static RefreshToken issue(Owner owner, String tokenHash, LocalDateTime now) {
+    public static RefreshToken issue(Owner owner, String tokenHash, LocalDateTime now, long validDays) {
         RefreshToken token = new RefreshToken();
         token.owner = owner;
         token.tokenHash = tokenHash;
-        token.expiresAt = now.plusDays(VALID_DAYS);
+        token.expiresAt = now.plusDays(validDays);
         return token;
     }
 

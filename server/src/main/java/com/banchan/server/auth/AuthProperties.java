@@ -11,6 +11,7 @@ import java.util.Set;
 @ConfigurationProperties(prefix = "app.auth")
 public record AuthProperties(
         @NotBlank String jwtSecret,
+        @NotBlank String kakaoAppId,
         @DefaultValue("30") long accessTokenMinutes,
         @DefaultValue("30") long refreshTokenDays,
         @DefaultValue Set<Long> operatorKakaoIds
