@@ -5,3 +5,7 @@ spring:
     password: banchan
   jpa:
     show-sql: true
+
+app:
+  auth:
+    jwt-secret: local-dev-only-secret-change-me-0123456789abcdef

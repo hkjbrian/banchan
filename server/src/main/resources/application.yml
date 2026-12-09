@@ -11,8 +11,17 @@ spring:
           time_zone: Asia/Seoul
   flyway:
     enabled: true
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 5s
 
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
   web-origin: ${APP_WEB_ORIGIN:http://localhost:5173}
+  auth:
+    jwt-secret: ${APP_JWT_SECRET}
+    access-token-minutes: 30
+    refresh-token-days: 30
+    operator-kakao-ids: ${APP_OPERATOR_KAKAO_IDS:}
   # reservation: (Task 6에서 채움)
