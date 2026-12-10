@@ -88,6 +88,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("select r from Reservation r where r.id = :id")
     Optional<Reservation> findByIdForUpdate(@Param("id") Long id);
 
+    /** 개인정보 파기 배치용: 기준일 이전 예약 중 아직 전화번호가 남은 것. 파기하면 조건에서 빠진다. */
+    @Query("""
+            select r from Reservation r
+            where r.reservationDate < :cutoff and r.phone is not null
+            order by r.id""")
+    List<Reservation> findPurgeTargets(@Param("cutoff") LocalDate cutoff, Pageable pageable);
+
     interface PhoneCount {
         String getPhone();
 
