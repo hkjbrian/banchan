@@ -1,6 +1,7 @@
 package com.banchan.server.reservation;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +60,33 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             from ReservationItem ri join ri.dailyMenuItem dmi
             where dmi.dailyMenu.id = :dailyMenuId""")
     List<Long> findReservedMenuItemIds(@Param("dailyMenuId") Long dailyMenuId);
+
+    /** 스케줄러: 처리·재읽기는 {@link #findByIdForUpdate}로 한다. */
+    @Query("""
+            select r.id from Reservation r
+            where r.status = :status and r.delayAlertAt <= :now and r.delayAlertSentAt is null
+            order by r.id""")
+    List<Long> findIdsForDelayAlert(@Param("status") ReservationStatus status, @Param("now") LocalDateTime now,
+                                    Pageable pageable);
+
+    @Query("""
+            select r.id from Reservation r
+            where r.status = :status and r.expiresAt <= :now
+            order by r.id""")
+    List<Long> findIdsToExpire(@Param("status") ReservationStatus status, @Param("now") LocalDateTime now,
+                               Pageable pageable);
+
+    @Query("""
+            select r.id from Reservation r
+            where r.status = :status and r.closesAt <= :now
+            order by r.id""")
+    List<Long> findIdsForNoShow(@Param("status") ReservationStatus status, @Param("now") LocalDateTime now,
+                                Pageable pageable);
+
+    /** 스케줄러 처리용. 사장님·손님 처리와 동시에 바꾸지 않도록 행을 잠그고 다시 읽는다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reservation r where r.id = :id")
+    Optional<Reservation> findByIdForUpdate(@Param("id") Long id);
 
     interface PhoneCount {
         String getPhone();
