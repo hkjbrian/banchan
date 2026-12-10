@@ -165,7 +165,7 @@ public class Reservation extends BaseTimeEntity {
      * 모든 항목의 값이 있어야 하고 0 이상 요청 수량 이하여야 한다. 전부 0이면 확인할 수 없다(거절해야 함).
      */
     public ConfirmResult confirm(Map<Long, Integer> confirmedQuantityByItemId, LocalDateTime now) {
-        requireStatus(ReservationStatus.REQUESTED);
+        requireAwaitingConfirmation(now);
         validateConfirmedQuantities(confirmedQuantityByItemId);
 
         List<ItemChange> changes = new ArrayList<>();
@@ -213,7 +213,7 @@ public class Reservation extends BaseTimeEntity {
         if (reason == null) {
             throw new IllegalArgumentException("거절 사유가 필요해요");
         }
-        requireStatus(ReservationStatus.REQUESTED);
+        requireAwaitingConfirmation(now);
         this.rejectReason = reason;
         changeStatus(ReservationStatus.REJECTED, ActorType.OWNER, reason.getLabel(), now);
     }
@@ -270,6 +270,17 @@ public class Reservation extends BaseTimeEntity {
 
     public List<ReservationStatusHistory> getHistories() {
         return Collections.unmodifiableList(histories);
+    }
+
+    /**
+     * 사장님이 확인·거절할 수 있는 상태인지. 만료 시각이 지났으면 스케줄러가 아직 만료 처리하지 않았더라도
+     * 처리할 수 없다(곧 만료 문자가 나간다).
+     */
+    private void requireAwaitingConfirmation(LocalDateTime now) {
+        requireStatus(ReservationStatus.REQUESTED);
+        if (!now.isBefore(expiresAt)) {
+            throw new BusinessException(ReservationErrorCode.INVALID_STATUS_TRANSITION);
+        }
     }
 
     private void requireStatus(ReservationStatus expected) {
