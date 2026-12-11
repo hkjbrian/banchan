@@ -315,6 +315,23 @@ class CustomerReservationControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void fullWidthSpaceOnlyNameIsBadRequest() throws Exception {
+        Fixture f = fixture(true);
+        Map<String, Object> body = simpleBody(f, "01012345678");
+        body.put("customerName", "\u3000");
+        reserve(f, body).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    void twentyCharNameWithSurroundingSpacesIsAccepted() throws Exception {
+        Fixture f = fixture(true);
+        Map<String, Object> body = simpleBody(f, "01012345678");
+        body.put("customerName", "  " + "가".repeat(20) + "\u3000 ");
+        reserve(f, body).andExpect(status().isCreated());
+    }
+
+    @Test
     void invalidRequestShapesAreBadRequest() throws Exception {
         Fixture f = fixture(true);
         Long id = f.japchae().getId();

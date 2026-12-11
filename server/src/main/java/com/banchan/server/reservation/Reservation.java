@@ -219,11 +219,16 @@ public class Reservation extends BaseTimeEntity {
     }
 
     /** 접수됨·확인됨 예약을 찾으러 갈 시각 전까지만 취소할 수 있다. */
+    /** 손님이 지금 취소할 수 있는가: 진행 중 상태이고 픽업 시각 전. */
+    public boolean isCancellableAt(LocalDateTime now) {
+        return status.isActive() && now.isBefore(pickupAt);
+    }
+
     public void cancelByCustomer(LocalDateTime now) {
         if (!status.isActive()) {
             throw new BusinessException(ReservationErrorCode.INVALID_STATUS_TRANSITION);
         }
-        if (!now.isBefore(pickupAt)) {
+        if (!isCancellableAt(now)) {
             throw new BusinessException(ReservationErrorCode.CANCEL_TOO_LATE);
         }
         changeStatus(ReservationStatus.CANCELLED, ActorType.CUSTOMER, null, now);

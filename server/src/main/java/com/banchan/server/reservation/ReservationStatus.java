@@ -2,6 +2,10 @@ package com.banchan.server.reservation;
 
 import lombok.Getter;
 
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+
 @Getter
 public enum ReservationStatus {
 
@@ -22,5 +26,10 @@ public enum ReservationStatus {
     /** 가게가 아직 처리 중인 예약(동시 진행 건수 제한의 대상). */
     public boolean isActive() {
         return this == REQUESTED || this == CONFIRMED;
+    }
+
+    /** {@link #isActive()}인 상태 전체. 진행 중 예약 조회·집계 조건은 이 집합을 쓴다. */
+    public static Set<ReservationStatus> activeStatuses() {
+        return EnumSet.copyOf(Arrays.stream(values()).filter(ReservationStatus::isActive).toList());
     }
 }

@@ -18,7 +18,7 @@ import java.util.Objects;
  * 전용 오류 코드 PRIVACY_CONSENT_REQUIRED로 답하기 위해).
  */
 public record CreateReservationRequest(
-        @NotBlank @Size(max = 20) String customerName,
+        @NotBlank String customerName,
         @NotBlank String phone,
         @NotBlank @Pattern(regexp = "^([01]\\d|2[0-3]):[0-5]\\d$", message = "HH:mm 형식이어야 해요") String pickupTime,
         @NotNull @Size(min = 1, max = 20) List<@NotNull @Valid Line> items,
@@ -29,6 +29,17 @@ public record CreateReservationRequest(
             @NotNull Long dailyMenuItemId,
             @Min(1) @Max(20) int quantity
     ) {
+    }
+
+    /** 공백만 있는 이름(전각 공백 포함)을 막고, 길이는 서비스가 쓰는 strip 이후 값으로 센다. */
+    @JsonIgnore
+    @AssertTrue(message = "이름은 공백을 뺀 1~20자여야 해요")
+    public boolean isCustomerNameValid() {
+        if (customerName == null) {
+            return true; // 누락은 @NotBlank가 잡는다
+        }
+        int length = customerName.strip().length();
+        return length >= 1 && length <= 20;
     }
 
     @JsonIgnore

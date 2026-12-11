@@ -64,6 +64,18 @@ class ReservationTest {
         return reservation;
     }
 
+    @Test
+    void isCancellableAtDependsOnActiveStatusAndPickupTime() {
+        Reservation reservation = requested();
+        assertThat(reservation.isCancellableAt(PICKUP_AT.minusSeconds(1))).isTrue();
+        assertThat(reservation.isCancellableAt(PICKUP_AT)).isFalse();
+        assertThat(confirmed().isCancellableAt(NOW)).isTrue();
+
+        Reservation cancelled = requested();
+        cancelled.cancelByCustomer(NOW);
+        assertThat(cancelled.isCancellableAt(NOW)).isFalse();
+    }
+
     private Reservation confirmed() {
         Reservation reservation = requested();
         reservation.confirm(Map.of(JAPCHAE_ID, 2, ANCHOVY_ID, 1), NOW.plusMinutes(3));
