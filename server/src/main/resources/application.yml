@@ -11,8 +11,19 @@ spring:
           time_zone: Asia/Seoul
   flyway:
     enabled: true
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 5s
 
 app:
-  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # 공개 웹 페이지 기준 주소(/owner/join, /r/{token} 등). 운영에서는 API와 같은 도메인.
+  base-url: ${APP_BASE_URL:http://localhost:5173}
   web-origin: ${APP_WEB_ORIGIN:http://localhost:5173}
+  auth:
+    jwt-secret: ${APP_JWT_SECRET}
+    kakao-app-id: ${APP_KAKAO_APP_ID}
+    access-token-minutes: 30
+    refresh-token-days: 30
+    operator-kakao-ids: ${APP_OPERATOR_KAKAO_IDS:}
   # reservation: (Task 6에서 채움)
