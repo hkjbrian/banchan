@@ -52,4 +52,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 서버 시간대가 UTC여도 Seoul 벽시계 시간이 그대로 저장되는지 계속 증명한다.
+	systemProperty 'user.timezone', 'UTC'
 }

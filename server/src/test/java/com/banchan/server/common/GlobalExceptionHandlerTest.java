@@ -91,8 +91,45 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
 
+    @Test
+    void dataIntegrityViolationReturns409() throws Exception {
+        mvc.perform(get("/integrity"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                .andExpect(jsonPath("$.message").value(CommonErrorCode.CONFLICT.message()));
+    }
+
+    @Test
+    void pessimisticLockFailureReturns409() throws Exception {
+        mvc.perform(get("/lock"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
+    void cannotAcquireLockReturns409() throws Exception {
+        mvc.perform(get("/deadlock"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
     @RestController
     static class ThrowingController {
+
+        @GetMapping("/integrity")
+        void integrity() {
+            throw new org.springframework.dao.DataIntegrityViolationException("Duplicate entry 'secret'");
+        }
+
+        @GetMapping("/lock")
+        void lock() {
+            throw new org.springframework.dao.PessimisticLockingFailureException("lock timeout");
+        }
+
+        @GetMapping("/deadlock")
+        void deadlock() {
+            throw new org.springframework.dao.CannotAcquireLockException("deadlock");
+        }
 
         record Body(@NotBlank String name) {
         }

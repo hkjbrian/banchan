@@ -23,7 +23,7 @@ public record ReservationView(
     }
 
     public static ReservationView of(Reservation reservation, LocalDateTime now) {
-        boolean cancellable = reservation.getStatus().isActive() && now.isBefore(reservation.getPickupAt());
+        boolean cancellable = reservation.isCancellableAt(now);
         return new ReservationView(
                 reservation.getStore().getName(),
                 reservation.getStore().getPhone(),

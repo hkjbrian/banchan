@@ -22,16 +22,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class CustomerReservationService {
 
-    private static final EnumSet<ReservationStatus> ACTIVE_STATUSES =
-            EnumSet.of(ReservationStatus.REQUESTED, ReservationStatus.CONFIRMED);
+    private static final Set<ReservationStatus> ACTIVE_STATUSES = ReservationStatus.activeStatuses();
 
     private final StoreRepository storeRepository;
     private final DailyMenuRepository dailyMenuRepository;
