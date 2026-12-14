@@ -31,6 +31,8 @@ public abstract class IntegrationTestSupport {
         registry.add("app.auth.jwt-secret", () -> "test-secret-test-secret-test-secret-0123456789");
         registry.add("app.auth.kakao-app-id", () -> "424242");
         registry.add("app.auth.operator-kakao-ids", () -> "9001");
+        // 켜 두면 움직이는 테스트 시계 때문에 다른 테스트의 데이터를 바꾼다. 테스트는 runOnce()를 직접 부른다.
+        registry.add("app.scheduler.enabled", () -> "false");
     }
 
     @Autowired
