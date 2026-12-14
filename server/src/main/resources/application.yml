@@ -26,4 +26,12 @@ app:
     access-token-minutes: 30
     refresh-token-days: 30
     operator-kakao-ids: ${APP_OPERATOR_KAKAO_IDS:}
-  # reservation: (Task 6에서 채움)
+  reservation:
+    slot-minutes: 30
+    lead-minutes: 30
+    last-slot-before-close-minutes: 30
+    delay-alert-minutes: 10
+    expire-after-minutes: 30
+    expire-before-pickup-minutes: 15
+    max-active-per-phone: 2
+    phone-retention-days: 90
