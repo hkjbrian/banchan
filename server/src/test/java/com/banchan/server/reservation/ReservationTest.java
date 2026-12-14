@@ -270,6 +270,23 @@ class ReservationTest {
     }
 
     @Test
+    void ownerCannotConfirmOrRejectOnceExpiryTimeHasCome() {
+        Reservation reservation = requested();
+
+        // 스케줄러가 아직 만료 처리하지 않았어도 만료 시각부터는 확인·거절할 수 없다.
+        assertError(() -> reservation.confirm(Map.of(JAPCHAE_ID, 2, ANCHOVY_ID, 1), EXPIRES_AT),
+                ReservationErrorCode.INVALID_STATUS_TRANSITION);
+        assertError(() -> reservation.reject(RejectReason.SOLD_OUT, EXPIRES_AT),
+                ReservationErrorCode.INVALID_STATUS_TRANSITION);
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.REQUESTED);
+        assertThat(reservation.getHistories()).hasSize(1);
+        assertThat(reservation.getItems()).extracting(ReservationItem::getConfirmedQuantity).containsOnlyNulls();
+
+        reservation.confirm(Map.of(JAPCHAE_ID, 2, ANCHOVY_ID, 1), EXPIRES_AT.minusSeconds(1));
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
+    }
+
+    @Test
     void cannotExpireConfirmed() {
         Reservation reservation = confirmed();
 

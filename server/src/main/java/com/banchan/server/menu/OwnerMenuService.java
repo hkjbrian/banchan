@@ -5,6 +5,7 @@ import com.banchan.server.menu.dto.DailyMenuRequests;
 import com.banchan.server.menu.dto.DailyMenuResponse;
 import com.banchan.server.menu.dto.MenuItemRequests;
 import com.banchan.server.menu.dto.MenuItemResponse;
+import com.banchan.server.reservation.ReservationRepository;
 import com.banchan.server.store.StoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class OwnerMenuService {
     private final DailyMenuRepository dailyMenuRepository;
     private final DailyMenuItemRepository dailyMenuItemRepository;
     private final StoreRepository storeRepository;
+    private final ReservationRepository reservationRepository;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -105,9 +107,12 @@ public class OwnerMenuService {
         return DailyMenuResponse.from(item.getDailyMenu());
     }
 
-    /** 오늘 예약이 참조하는 반찬 ID. 예약 조회가 생기기 전까지는 비어 있다. */
+    /**
+     * 오늘 메뉴에서 뺄 수 없는 반찬 ID: 예약(상태 무관)이 참조하는 항목. 끝난 예약도 예약 항목이
+     * 오늘 메뉴 항목을 외래 키로 참조하므로, 빼면 삭제가 DB에서 실패한다. 팔지 않으려면 품절로 바꾼다.
+     */
     private Set<Long> menuItemIdsInUse(DailyMenu menu) {
-        return Set.of();
+        return Set.copyOf(reservationRepository.findReservedMenuItemIds(menu.getId()));
     }
 
     private LocalDate today() {
